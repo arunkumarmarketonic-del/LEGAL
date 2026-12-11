@@ -1,0 +1,6 @@
+{
+  "name": "Vidhi Chambers — Advocates & Legal Counsel",
+  "description": "Corporate legal practice, searchable legal services directory, advocate profiles, legal resources, and Bar Council of India compliant client enquiry platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,61 @@
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #343B45;
+  background-color: #FFFFFF;
+}
+
+.font-serif-editorial,
+h1, h2, h3, h4 {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.bg-navy { background-color: #101F35 !important; }
+.text-navy { color: #101F35 !important; }
+.text-gold { color: #B99A5B !important; }
+
+.btn-navy {
+  background-color: #101F35;
+  color: #FFFFFF;
+  border-radius: 0;
+}
+.btn-navy:hover {
+  background-color: #202A35;
+  color: #FFFFFF;
+}
+
+.btn-gold {
+  background-color: #B99A5B;
+  color: #101F35;
+  border-radius: 0;
+}
+.btn-gold:hover {
+  background-color: #cbb077;
+  color: #101F35;
+}
+
+.vc-top-bar,
+.vc-footer {
+  background-color: #101F35;
+  color: #CBD5E1;
+}
+
+.vc-bci-bar {
+  background-color: #202A35;
+}
+
+.vc-hero {
+  background-color: #101F35;
+}
+
+.vc-footer-links li {
+  margin-bottom: 0.4rem;
+}
+
+.vc-footer-links a {
+  color: #CBD5E1;
+  text-decoration: none;
+}
+
+.vc-footer-links a:hover {
+  color: #B99A5B;
+}

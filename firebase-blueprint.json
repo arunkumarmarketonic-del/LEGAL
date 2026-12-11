@@ -1,0 +1,360 @@
+{
+  "entities": {
+    "FirmSettings": {
+      "title": "FirmSettings",
+      "description": "Chamber identity, contact channels, office details, and homepage narrative settings.",
+      "type": "object",
+      "properties": {
+        "firmName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "shortName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "establishedNote": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 40 },
+        "secondaryPhone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "adminNotificationEmail": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "officeAddress": { "type": "string", "minLength": 5, "maxLength": 250 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "postalCode": { "type": "string", "minLength": 3, "maxLength": 20 },
+        "officeHours": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "mapEmbedQuery": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "heroTitle": { "type": "string", "minLength": 5, "maxLength": 200 },
+        "heroSubtitle": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "aboutIntro": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "aboutPhilosophy": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "aboutValues": { "type": "array", "description": "Bounded list of core chamber values (max 10)." },
+        "bciDisclaimer": { "type": "string", "minLength": 20, "maxLength": 2000 },
+        "socialLinks": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "firmName",
+        "shortName",
+        "establishedNote",
+        "phone",
+        "email",
+        "officeAddress",
+        "city",
+        "state",
+        "postalCode",
+        "officeHours",
+        "mapEmbedQuery",
+        "heroTitle",
+        "heroSubtitle",
+        "aboutIntro",
+        "aboutPhilosophy",
+        "aboutValues",
+        "bciDisclaimer",
+        "socialLinks",
+        "updatedAt"
+      ]
+    },
+    "ServiceCategory": {
+      "title": "ServiceCategory",
+      "description": "Legal practice category shown in the Services Directory.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-z0-9\\-]+$" },
+        "description": { "type": "string", "maxLength": 300 },
+        "order": { "type": "integer" }
+      },
+      "required": ["id", "name", "slug", "description", "order"]
+    },
+    "LegalService": {
+      "title": "LegalService",
+      "description": "Individual legal service guide linked to a category.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-z0-9\\-]+$" },
+        "categoryId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shortDescription": { "type": "string", "maxLength": 350 },
+        "introduction": { "type": "string", "maxLength": 1500 },
+        "detailedInfo": { "type": "string", "maxLength": 3000 },
+        "relevantLegalInfo": { "type": "array" },
+        "proceduralOutline": { "type": "array" },
+        "relatedServiceIds": { "type": "array" },
+        "faqs": { "type": "array" },
+        "featuredImage": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "slug",
+        "categoryId",
+        "shortDescription",
+        "introduction",
+        "detailedInfo",
+        "relevantLegalInfo",
+        "proceduralOutline",
+        "relatedServiceIds",
+        "faqs",
+        "featuredImage",
+        "status",
+        "updatedAt"
+      ]
+    },
+    "PracticeArea": {
+      "title": "PracticeArea",
+      "description": "Primary pillar practice area grouping multiple service categories.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-z0-9\\-]+$" },
+        "summary": { "type": "string", "maxLength": 600 },
+        "categoryIds": { "type": "array" },
+        "keyFocus": { "type": "array" },
+        "order": { "type": "integer" }
+      },
+      "required": ["id", "title", "slug", "summary", "categoryIds", "keyFocus", "order"]
+    },
+    "AdvocateProfile": {
+      "title": "AdvocateProfile",
+      "description": "Verified advocate profile gated by BCI verification flag.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "designation": { "type": "string", "maxLength": 140 },
+        "qualifications": { "type": "string", "maxLength": 200 },
+        "barEnrolmentNumber": { "type": "string", "maxLength": 120 },
+        "barCouncilState": { "type": "string", "maxLength": 120 },
+        "practiceAreas": { "type": "array" },
+        "courtsOfAppearance": { "type": "array" },
+        "profileBio": { "type": "string", "maxLength": 1500 },
+        "chamberEmail": { "type": "string", "maxLength": 160 },
+        "photoUrl": { "type": "string", "maxLength": 300 },
+        "verifiedForPublication": { "type": "boolean" },
+        "order": { "type": "integer" }
+      },
+      "required": [
+        "id",
+        "name",
+        "designation",
+        "qualifications",
+        "barEnrolmentNumber",
+        "barCouncilState",
+        "practiceAreas",
+        "courtsOfAppearance",
+        "profileBio",
+        "chamberEmail",
+        "photoUrl",
+        "verifiedForPublication",
+        "order"
+      ]
+    },
+    "Jurisdiction": {
+      "title": "Jurisdiction",
+      "description": "Court or statutory tribunal where chambers appear.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "tier": { "type": "string", "maxLength": 100 },
+        "location": { "type": "string", "maxLength": 120 },
+        "scope": { "type": "string", "maxLength": 400 }
+      },
+      "required": ["id", "name", "tier", "location", "scope"]
+    },
+    "LegalArticle": {
+      "title": "LegalArticle",
+      "description": "Educational legal resource note or article.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-z0-9\\-]+$" },
+        "category": { "type": "string", "maxLength": 100 },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "publishedAt": { "type": "string", "maxLength": 30 },
+        "readingTime": { "type": "string", "maxLength": 30 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "content": { "type": "array" },
+        "statutesReferenced": { "type": "array" },
+        "featuredImage": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["published", "draft"] }
+      },
+      "required": [
+        "id",
+        "title",
+        "slug",
+        "category",
+        "authorId",
+        "authorName",
+        "publishedAt",
+        "readingTime",
+        "summary",
+        "content",
+        "statutesReferenced",
+        "featuredImage",
+        "status"
+      ]
+    },
+    "FAQItem": {
+      "title": "FAQItem",
+      "description": "Informational chamber frequently asked question.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "question": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "answer": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "order": { "type": "integer" }
+      },
+      "required": ["id", "category", "question", "answer", "order"]
+    },
+    "CaseStudy": {
+      "title": "CaseStudy",
+      "description": "Anonymized educational case study compliant with BCI Rule 36.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-z0-9\\-]+$" },
+        "category": { "type": "string", "maxLength": 100 },
+        "forum": { "type": "string", "maxLength": 140 },
+        "year": { "type": "string", "maxLength": 10 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "legalIssue": { "type": "string", "maxLength": 1500 },
+        "proceduralApproach": { "type": "array" },
+        "outcomeNote": { "type": "string", "maxLength": 1000 },
+        "statutesReferenced": { "type": "array" },
+        "featuredImage": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["published", "draft"] }
+      },
+      "required": [
+        "id",
+        "title",
+        "slug",
+        "category",
+        "forum",
+        "year",
+        "summary",
+        "legalIssue",
+        "proceduralApproach",
+        "outcomeNote",
+        "statutesReferenced",
+        "featuredImage",
+        "status"
+      ]
+    },
+    "EnquiryRecord": {
+      "title": "EnquiryRecord",
+      "description": "Confidential client consultation enquiry protected by strict admin-only read/update access.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referenceCode": { "type": "string", "minLength": 6, "maxLength": 32, "pattern": "^VC-[0-9]{4}-[A-Z0-9]+$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 30 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "legalArea": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "message": { "type": "string", "minLength": 15, "maxLength": 3000 },
+        "bciAcknowledged": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["new", "reviewed", "responded", "archived"] },
+        "adminNotes": { "type": "string", "maxLength": 1500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "referenceCode",
+        "fullName",
+        "email",
+        "phone",
+        "city",
+        "subject",
+        "legalArea",
+        "message",
+        "bciAcknowledged",
+        "status",
+        "adminNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized Chambers CMS administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "active", "createdAt"]
+    },
+    "SeedStatus": {
+      "title": "SeedStatus",
+      "description": "One-time initialization sentinel preventing repeated seeding writes.",
+      "type": "object",
+      "properties": {
+        "seeded": { "type": "boolean" },
+        "seededBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "seededAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["seeded", "seededBy", "seededAt"]
+    }
+  },
+  "firestore": {
+    "/firmSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/FirmSettings" },
+      "description": "Singleton firm settings document at /firmSettings/primary."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/ServiceCategory" },
+      "description": "Legal service categories directory."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/LegalService" },
+      "description": "Individual legal service pages with published/draft gating."
+    },
+    "/practiceAreas/{areaId}": {
+      "schema": { "$ref": "#/entities/PracticeArea" },
+      "description": "Core legal practice areas."
+    },
+    "/advocates/{advocateId}": {
+      "schema": { "$ref": "#/entities/AdvocateProfile" },
+      "description": "Advocate profiles gated by BCI verifiedForPublication flag."
+    },
+    "/jurisdictions/{jurisdictionId}": {
+      "schema": { "$ref": "#/entities/Jurisdiction" },
+      "description": "Courts and tribunals of appearance."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/LegalArticle" },
+      "description": "Educational legal resource articles."
+    },
+    "/faqs/{faqId}": {
+      "schema": { "$ref": "#/entities/FAQItem" },
+      "description": "Chamber FAQs."
+    },
+    "/caseStudies/{caseStudyId}": {
+      "schema": { "$ref": "#/entities/CaseStudy" },
+      "description": "Anonymized legal case studies."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/EnquiryRecord" },
+      "description": "Confidential client enquiries (public create with strict validation; admin-only read/update/delete)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized Chambers CMS admin principals."
+    },
+    "/meta/{metaId}": {
+      "schema": { "$ref": "#/entities/SeedStatus" },
+      "description": "One-time database seeding sentinel at /meta/seedStatus."
+    }
+  }
+}

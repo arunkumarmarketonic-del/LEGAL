@@ -1,0 +1,496 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== GLOBAL PRIMITIVES ====================
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'arunkumarmarketonic@gmail.com' ||
+        (
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+        )
+      );
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isEmail(val) {
+      return val is string && val.size() >= 5 && val.size() <= 160 && val.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$');
+    }
+
+    function isSlug(val) {
+      return val is string && val.size() >= 2 && val.size() <= 120 && val.matches('^[a-z0-9\\-]+$');
+    }
+
+    function isOptionalUrl(val) {
+      return val is string && val.size() <= 300 && (
+        val == '' ||
+        val.matches('^/src/assets/.*$') ||
+        val.matches('^/assets/.*$') ||
+        val.matches('^https?://.*$')
+      );
+    }
+
+    function isBoundedStrList(arr, maxItems, maxItemLen) {
+      return arr is list && arr.size() <= maxItems && (
+        arr.size() == 0 ||
+        (arr[0] is string && arr[0].size() <= maxItemLen)
+      );
+    }
+
+    // ==================== VALIDATION BLUEPRINTS ====================
+    function isValidFirmSettings(data) {
+      return data.keys().hasAll([
+          'firmName', 'shortName', 'establishedNote', 'phone', 'secondaryPhone',
+          'email', 'adminNotificationEmail', 'officeAddress', 'city', 'state',
+          'postalCode', 'officeHours', 'mapEmbedQuery', 'heroTitle', 'heroSubtitle',
+          'aboutIntro', 'aboutPhilosophy', 'aboutValues', 'bciDisclaimer',
+          'socialLinks', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'firmName', 'shortName', 'establishedNote', 'phone', 'secondaryPhone',
+          'email', 'adminNotificationEmail', 'officeAddress', 'city', 'state',
+          'postalCode', 'officeHours', 'mapEmbedQuery', 'heroTitle', 'heroSubtitle',
+          'aboutIntro', 'aboutPhilosophy', 'aboutValues', 'bciDisclaimer',
+          'socialLinks', 'updatedAt'
+        ]) &&
+        isStr(data.firmName, 2, 120) &&
+        isStr(data.shortName, 2, 80) &&
+        isStr(data.establishedNote, 2, 160) &&
+        isStr(data.phone, 5, 40) &&
+        isStr(data.secondaryPhone, 0, 40) &&
+        isEmail(data.email) &&
+        isEmail(data.adminNotificationEmail) &&
+        isStr(data.officeAddress, 5, 250) &&
+        isStr(data.city, 2, 80) &&
+        isStr(data.state, 2, 80) &&
+        isStr(data.postalCode, 3, 20) &&
+        isStr(data.officeHours, 3, 160) &&
+        isStr(data.mapEmbedQuery, 3, 200) &&
+        isStr(data.heroTitle, 5, 200) &&
+        isStr(data.heroSubtitle, 5, 500) &&
+        isStr(data.aboutIntro, 5, 1500) &&
+        isStr(data.aboutPhilosophy, 5, 1500) &&
+        data.aboutValues is list && data.aboutValues.size() <= 10 &&
+        (data.aboutValues.size() == 0 || (
+          data.aboutValues[0] is map &&
+          data.aboutValues[0].keys().hasAll(['title', 'description']) &&
+          data.aboutValues[0].keys().hasOnly(['title', 'description']) &&
+          isStr(data.aboutValues[0].title, 1, 100) &&
+          isStr(data.aboutValues[0].description, 1, 400)
+        )) &&
+        isStr(data.bciDisclaimer, 20, 2000) &&
+        data.socialLinks is map &&
+        data.socialLinks.keys().hasAll(['linkedin', 'x']) &&
+        data.socialLinks.keys().hasOnly(['linkedin', 'x']) &&
+        isOptionalUrl(data.socialLinks.linkedin) &&
+        isOptionalUrl(data.socialLinks.x) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['id', 'name', 'slug', 'description', 'order']) &&
+        data.keys().hasOnly(['id', 'name', 'slug', 'description', 'order']) &&
+        isValidId(data.id) &&
+        isStr(data.name, 2, 100) &&
+        isSlug(data.slug) &&
+        isStr(data.description, 0, 300) &&
+        data.order is int && data.order >= 0 && data.order <= 500;
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'slug', 'categoryId', 'shortDescription', 'introduction',
+          'detailedInfo', 'relevantLegalInfo', 'proceduralOutline', 'relatedServiceIds',
+          'faqs', 'featuredImage', 'status', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'slug', 'categoryId', 'shortDescription', 'introduction',
+          'detailedInfo', 'relevantLegalInfo', 'proceduralOutline', 'relatedServiceIds',
+          'faqs', 'featuredImage', 'status', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isStr(data.title, 2, 180) &&
+        isSlug(data.slug) &&
+        isValidId(data.categoryId) &&
+        isStr(data.shortDescription, 0, 350) &&
+        isStr(data.introduction, 0, 1500) &&
+        isStr(data.detailedInfo, 0, 3000) &&
+        isBoundedStrList(data.relevantLegalInfo, 20, 240) &&
+        isBoundedStrList(data.proceduralOutline, 20, 240) &&
+        isBoundedStrList(data.relatedServiceIds, 20, 64) &&
+        data.faqs is list && data.faqs.size() <= 20 &&
+        (data.faqs.size() == 0 || (
+          data.faqs[0] is map &&
+          data.faqs[0].keys().hasAll(['question', 'answer']) &&
+          data.faqs[0].keys().hasOnly(['question', 'answer']) &&
+          isStr(data.faqs[0].question, 1, 300) &&
+          isStr(data.faqs[0].answer, 1, 1200)
+        )) &&
+        isOptionalUrl(data.featuredImage) &&
+        data.status in ['published', 'draft'] &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPracticeArea(data) {
+      return data.keys().hasAll(['id', 'title', 'slug', 'summary', 'categoryIds', 'keyFocus', 'order']) &&
+        data.keys().hasOnly(['id', 'title', 'slug', 'summary', 'categoryIds', 'keyFocus', 'order']) &&
+        isValidId(data.id) &&
+        isStr(data.title, 2, 160) &&
+        isSlug(data.slug) &&
+        isStr(data.summary, 0, 600) &&
+        isBoundedStrList(data.categoryIds, 20, 64) &&
+        isBoundedStrList(data.keyFocus, 20, 200) &&
+        data.order is int && data.order >= 0 && data.order <= 500;
+    }
+
+    function isValidAdvocate(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'designation', 'qualifications', 'barEnrolmentNumber',
+          'barCouncilState', 'practiceAreas', 'courtsOfAppearance', 'profileBio',
+          'chamberEmail', 'photoUrl', 'verifiedForPublication', 'order'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'designation', 'qualifications', 'barEnrolmentNumber',
+          'barCouncilState', 'practiceAreas', 'courtsOfAppearance', 'profileBio',
+          'chamberEmail', 'photoUrl', 'verifiedForPublication', 'order'
+        ]) &&
+        isValidId(data.id) &&
+        isStr(data.name, 2, 120) &&
+        isStr(data.designation, 0, 140) &&
+        isStr(data.qualifications, 0, 200) &&
+        isStr(data.barEnrolmentNumber, 0, 120) &&
+        isStr(data.barCouncilState, 0, 120) &&
+        isBoundedStrList(data.practiceAreas, 20, 100) &&
+        isBoundedStrList(data.courtsOfAppearance, 20, 120) &&
+        isStr(data.profileBio, 0, 1500) &&
+        isStr(data.chamberEmail, 0, 160) &&
+        isOptionalUrl(data.photoUrl) &&
+        data.verifiedForPublication is bool &&
+        data.order is int && data.order >= 0 && data.order <= 500;
+    }
+
+    function isValidJurisdiction(data) {
+      return data.keys().hasAll(['id', 'name', 'tier', 'location', 'scope']) &&
+        data.keys().hasOnly(['id', 'name', 'tier', 'location', 'scope']) &&
+        isValidId(data.id) &&
+        isStr(data.name, 2, 160) &&
+        isStr(data.tier, 1, 100) &&
+        isStr(data.location, 1, 120) &&
+        isStr(data.scope, 1, 400);
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'slug', 'category', 'authorId', 'authorName',
+          'publishedAt', 'readingTime', 'summary', 'content',
+          'statutesReferenced', 'featuredImage', 'status'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'slug', 'category', 'authorId', 'authorName',
+          'publishedAt', 'readingTime', 'summary', 'content',
+          'statutesReferenced', 'featuredImage', 'status'
+        ]) &&
+        isValidId(data.id) &&
+        isStr(data.title, 2, 200) &&
+        isSlug(data.slug) &&
+        isStr(data.category, 1, 100) &&
+        isStr(data.authorId, 1, 128) &&
+        isStr(data.authorName, 1, 120) &&
+        isStr(data.publishedAt, 4, 30) &&
+        isStr(data.readingTime, 1, 30) &&
+        isStr(data.summary, 0, 500) &&
+        isBoundedStrList(data.content, 30, 2500) &&
+        isBoundedStrList(data.statutesReferenced, 20, 200) &&
+        isOptionalUrl(data.featuredImage) &&
+        data.status in ['published', 'draft'];
+    }
+
+    function isValidFaq(data) {
+      return data.keys().hasAll(['id', 'category', 'question', 'answer', 'order']) &&
+        data.keys().hasOnly(['id', 'category', 'question', 'answer', 'order']) &&
+        isValidId(data.id) &&
+        isStr(data.category, 1, 100) &&
+        isStr(data.question, 5, 300) &&
+        isStr(data.answer, 5, 1500) &&
+        data.order is int && data.order >= 0 && data.order <= 500;
+    }
+
+    function isValidCaseStudy(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'slug', 'category', 'forum', 'year', 'summary',
+          'legalIssue', 'proceduralApproach', 'outcomeNote',
+          'statutesReferenced', 'featuredImage', 'status'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'slug', 'category', 'forum', 'year', 'summary',
+          'legalIssue', 'proceduralApproach', 'outcomeNote',
+          'statutesReferenced', 'featuredImage', 'status'
+        ]) &&
+        isValidId(data.id) &&
+        isStr(data.title, 2, 200) &&
+        isSlug(data.slug) &&
+        isStr(data.category, 1, 100) &&
+        isStr(data.forum, 1, 140) &&
+        isStr(data.year, 4, 10) &&
+        isStr(data.summary, 0, 500) &&
+        isStr(data.legalIssue, 0, 1500) &&
+        isBoundedStrList(data.proceduralApproach, 20, 300) &&
+        isStr(data.outcomeNote, 0, 1000) &&
+        isBoundedStrList(data.statutesReferenced, 20, 200) &&
+        isOptionalUrl(data.featuredImage) &&
+        data.status in ['published', 'draft'];
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll([
+          'id', 'referenceCode', 'fullName', 'email', 'phone', 'city',
+          'subject', 'legalArea', 'message', 'bciAcknowledged',
+          'status', 'adminNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'referenceCode', 'fullName', 'email', 'phone', 'city',
+          'subject', 'legalArea', 'message', 'bciAcknowledged',
+          'status', 'adminNotes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.referenceCode is string && data.referenceCode.size() >= 6 && data.referenceCode.size() <= 32 &&
+        data.referenceCode.matches('^VC-[0-9]{4}-[A-Z0-9]+$') &&
+        isStr(data.fullName, 2, 120) &&
+        isEmail(data.email) &&
+        isStr(data.phone, 8, 30) &&
+        isStr(data.city, 2, 100) &&
+        isStr(data.subject, 3, 180) &&
+        isStr(data.legalArea, 2, 120) &&
+        isStr(data.message, 15, 3000) &&
+        data.bciAcknowledged is bool &&
+        data.status in ['new', 'reviewed', 'responded', 'archived'] &&
+        isStr(data.adminNotes, 0, 1500) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'active', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'role', 'active', 'createdAt']) &&
+        isValidId(data.uid) &&
+        isEmail(data.email) &&
+        data.role == 'admin' &&
+        data.active is bool &&
+        data.createdAt is timestamp;
+    }
+
+    // ==================== COLLECTION MATCH RULES ====================
+    match /firmSettings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'primary';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(settingId) && settingId == 'primary' &&
+        isValidFirmSettings(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(settingId) && settingId == 'primary' &&
+        isValidFirmSettings(incoming()) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'firmName', 'shortName', 'establishedNote', 'phone', 'secondaryPhone',
+          'email', 'adminNotificationEmail', 'officeAddress', 'city', 'state',
+          'postalCode', 'officeHours', 'mapEmbedQuery', 'heroTitle', 'heroSubtitle',
+          'aboutIntro', 'aboutPhilosophy', 'aboutValues', 'bciDisclaimer',
+          'socialLinks', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if resource.data.order >= 0 || isAdmin();
+      allow create: if isAdmin() && isValidId(categoryId) &&
+        isValidCategory(incoming()) && incoming().id == categoryId;
+      allow update: if isAdmin() && isValidId(categoryId) &&
+        isValidCategory(incoming()) && incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'description', 'order']);
+      allow delete: if isAdmin() && isValidId(categoryId);
+    }
+
+    match /services/{serviceId} {
+      allow get: if isValidId(serviceId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(serviceId) &&
+        isValidService(incoming()) && incoming().id == serviceId &&
+        incoming().updatedAt == request.time &&
+        (
+          exists(/databases/$(database)/documents/categories/$(incoming().categoryId)) ||
+          existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId))
+        );
+      allow update: if isAdmin() && isValidId(serviceId) &&
+        isValidService(incoming()) && incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/categories/$(incoming().categoryId)) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'categoryId', 'shortDescription', 'introduction',
+          'detailedInfo', 'relevantLegalInfo', 'proceduralOutline', 'relatedServiceIds',
+          'faqs', 'featuredImage', 'status', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(serviceId);
+    }
+
+    match /practiceAreas/{areaId} {
+      allow get: if isValidId(areaId);
+      allow list: if resource.data.order >= 0 || isAdmin();
+      allow create: if isAdmin() && isValidId(areaId) &&
+        isValidPracticeArea(incoming()) && incoming().id == areaId;
+      allow update: if isAdmin() && isValidId(areaId) &&
+        isValidPracticeArea(incoming()) && incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'slug', 'summary', 'categoryIds', 'keyFocus', 'order']);
+      allow delete: if isAdmin() && isValidId(areaId);
+    }
+
+    match /advocates/{advocateId} {
+      allow get: if isValidId(advocateId) && (resource.data.verifiedForPublication == true || isAdmin());
+      allow list: if resource.data.verifiedForPublication == true || isAdmin();
+      allow create: if isAdmin() && isValidId(advocateId) &&
+        isValidAdvocate(incoming()) && incoming().id == advocateId;
+      allow update: if isAdmin() && isValidId(advocateId) &&
+        isValidAdvocate(incoming()) && incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'designation', 'qualifications', 'barEnrolmentNumber', 'barCouncilState',
+          'practiceAreas', 'courtsOfAppearance', 'profileBio', 'chamberEmail',
+          'photoUrl', 'verifiedForPublication', 'order'
+        ]);
+      allow delete: if isAdmin() && isValidId(advocateId);
+    }
+
+    match /jurisdictions/{jurisdictionId} {
+      allow get: if isValidId(jurisdictionId);
+      allow list: if resource.data.name >= '' || isAdmin();
+      allow create: if isAdmin() && isValidId(jurisdictionId) &&
+        isValidJurisdiction(incoming()) && incoming().id == jurisdictionId;
+      allow update: if isAdmin() && isValidId(jurisdictionId) &&
+        isValidJurisdiction(incoming()) && incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tier', 'location', 'scope']);
+      allow delete: if isAdmin() && isValidId(jurisdictionId);
+    }
+
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(articleId) &&
+        isValidArticle(incoming()) && incoming().id == articleId;
+      allow update: if isAdmin() && isValidId(articleId) &&
+        isValidArticle(incoming()) && incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'category', 'authorId', 'authorName', 'publishedAt',
+          'readingTime', 'summary', 'content', 'statutesReferenced', 'featuredImage', 'status'
+        ]);
+      allow delete: if isAdmin() && isValidId(articleId);
+    }
+
+    match /faqs/{faqId} {
+      allow get: if isValidId(faqId);
+      allow list: if resource.data.order >= 0 || isAdmin();
+      allow create: if isAdmin() && isValidId(faqId) &&
+        isValidFaq(incoming()) && incoming().id == faqId;
+      allow update: if isAdmin() && isValidId(faqId) &&
+        isValidFaq(incoming()) && incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['category', 'question', 'answer', 'order']);
+      allow delete: if isAdmin() && isValidId(faqId);
+    }
+
+    match /caseStudies/{caseStudyId} {
+      allow get: if isValidId(caseStudyId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidId(caseStudyId) &&
+        isValidCaseStudy(incoming()) && incoming().id == caseStudyId;
+      allow update: if isAdmin() && isValidId(caseStudyId) &&
+        isValidCaseStudy(incoming()) && incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'category', 'forum', 'year', 'summary', 'legalIssue',
+          'proceduralApproach', 'outcomeNote', 'statutesReferenced', 'featuredImage', 'status'
+        ]);
+      allow delete: if isAdmin() && isValidId(caseStudyId);
+    }
+
+    match /enquiries/{enquiryId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isValidId(enquiryId) &&
+        isValidEnquiry(incoming()) &&
+        incoming().id == enquiryId &&
+        incoming().status == 'new' &&
+        incoming().adminNotes == '' &&
+        incoming().bciAcknowledged == true &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isAdmin() && isValidId(enquiryId) &&
+        isValidEnquiry(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().referenceCode == existing().referenceCode &&
+        incoming().fullName == existing().fullName &&
+        incoming().email == existing().email &&
+        incoming().phone == existing().phone &&
+        incoming().city == existing().city &&
+        incoming().subject == existing().subject &&
+        incoming().legalArea == existing().legalArea &&
+        incoming().message == existing().message &&
+        incoming().bciAcknowledged == existing().bciAcknowledged &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(enquiryId);
+    }
+
+    match /admins/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(userId) &&
+        isValidAdminUser(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(userId) &&
+        isValidAdminUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role', 'active']);
+      allow delete: if isAdmin() && isValidId(userId) && request.auth.uid != userId;
+    }
+
+    match /meta/{metaId} {
+      allow get: if isValidId(metaId) && metaId == 'seedStatus';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(metaId) && metaId == 'seedStatus' &&
+        incoming().keys().hasAll(['seeded', 'seededBy', 'seededAt']) &&
+        incoming().keys().hasOnly(['seeded', 'seededBy', 'seededAt']) &&
+        incoming().seeded == true &&
+        incoming().seededBy == request.auth.uid &&
+        incoming().seededAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

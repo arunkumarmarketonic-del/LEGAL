@@ -1,0 +1,22 @@
+/*
+Theme Name: Vidhi Chambers
+Theme URI: https://vidhichambers.example
+Author: Vidhi Chambers Web Architecture
+Description: Lightweight, modular corporate legal practice WordPress theme (PHP 8.2+, Bootstrap 5.3) with native Custom Post Types, 18-category searchable Services Directory, Advocate profiles, Enquiry Management, and Bar Council of India Rule 36 compliance.
+Version: 1.0.0
+Requires at least: 6.4
+Tested up to: 6.7
+Requires PHP: 8.2
+License: GNU General Public License v2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: vidhi-chambers
+*/
+
+:root {
+  --vc-navy: #101F35;
+  --vc-charcoal: #202A35;
+  --vc-gold: #B99A5B;
+  --vc-white: #FFFFFF;
+  --vc-light: #F5F6F8;
+  --vc-text: #343B45;
+}
